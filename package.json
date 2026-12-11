@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-graph-transformations",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Graph transformations: y = a f(bx + c) + d on the parabola, absolute value, reciprocal, root and sine curves, with the vertex, roots and a description of each change, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}

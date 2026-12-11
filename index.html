@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Graph Transformations</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:940px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+svg{display:block;margin:10px auto;max-width:100%;background:#fbfdfe;border:1px solid var(--line);border-radius:8px}
+.err{color:var(--warn);font-weight:600}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Graph Transformations</h1>
+  <p>y = a f(bx + c) + d: التمدد والانعكاس والإزاحة على المنحنى، مع الرسم والرأس والجذور</p>
+</header>
+<main>
+<section>
+  <h2>1) الدالة والمعاملات</h2>
+  <div class="grid">
+    <div><label for="base">الدالة الأساسية</label><select id="base"></select></div>
+    <div><label for="a">a</label><input id="a" value="2"></div>
+    <div><label for="b">b</label><input id="b" value="1"></div>
+    <div><label for="c">c</label><input id="c" value="-4"></div>
+    <div><label for="d">d</label><input id="d" value="1"></div>
+  </div>
+  <p class="hint">القاعدة: الداخل يتأثر بالعكس (b و c)، والخارج يتأثر بالترتيب (a ثم d).</p>
+  <p style="margin-top:12px"><button onclick="runDraw()">ارسم واحسب</button></p>
+  <div id="out"></div>
+</section>
+
+<section>
+  <h2>2) نقطة من النقاط</h2>
+  <div class="grid">
+    <div><label for="x">قيمة x</label><input id="x" value="4"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runPoint()">احسب y</button></p>
+  <div id="pout"></div>
+</section>
+<footer>Amer Karim · تحويلات الرسم · الجيب بالدرجات</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })['' + c]; }); }
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function show(id, rows) { document.getElementById(id).innerHTML = '<table>' + rows.join('') + '</table>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+function num(x) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+function v(id) { return document.getElementById(id).value; }
+function params() { return { a: v('a'), b: v('b'), c: v('c'), d: v('d') }; }
+
+function draw(key, p) {
+  var pts = Transform.points(key, p, -10, 10, 121);
+  if (!pts.length) return '<p class="hint">مفيش نقاط تترسم في المدى ده.</p>';
+  var w = 640, h = 300, pad = 30;
+  var xs = pts.map(function (q) { return q.x; }), ys = pts.map(function (q) { return q.y; });
+  var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+  var minY = Math.min.apply(null, ys.concat([0])), maxY = Math.max.apply(null, ys.concat([0]));
+  if (maxY === minY) { maxY += 1; minY -= 1; }
+  function sx(x) { return pad + (x - minX) / (maxX - minX) * (w - 2 * pad); }
+  function sy(y) { return h - pad - (y - minY) / (maxY - minY) * (h - 2 * pad); }
+  var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + sx(q.x).toFixed(1) + ' ' + sy(q.y).toFixed(1); }).join(' ');
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="300">' +
+    '<line x1="' + pad + '" y1="' + sy(0) + '" x2="' + (w - pad) + '" y2="' + sy(0) + '" stroke="#8aa0b4"/>' +
+    '<line x1="' + sx(0) + '" y1="' + pad + '" x2="' + sx(0) + '" y2="' + (h - pad) + '" stroke="#8aa0b4"/>' +
+    '<path d="' + d + '" fill="none" stroke="#0b6f9c" stroke-width="2"/></svg>';
+}
+
+function runDraw() {
+  try {
+    var p = params(), key = v('base');
+    var rows = [row('الشكل', 'y = ' + p.a + ' f(' + p.b + 'x ' + (Number(p.c) >= 0 ? '+ ' + p.c : '- ' + Math.abs(p.c)) + ') ' + (Number(p.d) >= 0 ? '+ ' + p.d : '- ' + Math.abs(p.d)))];
+    Transform.describe(p).forEach(function (s, i) { rows.push(row('التغيير ' + (i + 1), s)); });
+    var vx = Transform.vertex(key, p);
+    rows.push(row('نقطة الأصل بعد التحويل', '(' + num(vx.x) + ', ' + num(vx.y) + ')'));
+    try {
+      var r = Transform.roots(key, p);
+      rows.push(row('الجذور', r.length ? r.map(num).join(' ، ') : 'مفيش جذور حقيقية'));
+    } catch (e) { rows.push(row('الجذور', e.message)); }
+    show('out', rows);
+    document.getElementById('out').innerHTML += draw(key, p);
+  } catch (e) { fail('out', e); }
+}
+
+function runPoint() {
+  try {
+    show('pout', [row('y عند x = ' + v('x'), num(Transform.apply(v('base'), params(), v('x'))))]);
+  } catch (e) { fail('pout', e); }
+}
+
+function fill() {
+  var sel = document.getElementById('base');
+  Transform.list().forEach(function (b) {
+    var o = document.createElement('option'); o.value = b.key; o.textContent = b.nameAr; sel.appendChild(o);
+  });
+  sel.value = 'square';
+}
+
+fill();
+runDraw();
+</script>
+</html>
